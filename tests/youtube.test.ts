@@ -174,3 +174,32 @@ test('download response carries the complete Thai filename in its UTF-8 header',
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('a failed media download refreshes cached stream URLs on retry', async () => {
+  const app = express();
+  app.use(express.json());
+  let extractions = 0;
+  registerYoutubeRoutes(app, async (_, args) => {
+    if (!args.includes('--load-info-json')) extractions++;
+    if (args.includes('--print')) throw new Error('HTTP Error 403: Forbidden');
+    return JSON.stringify({ title: 'Clip', format_id: '1', formats: [{ format_id: '1', ext: 'mp4' }] });
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string');
+    const request = (path: string) => fetch(`http://127.0.0.1:${address.port}/api/media${path}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: 'https://youtu.be/jNQXAC9IVRw', format: 'mp4' }),
+    });
+    assert.equal((await request('/info')).status, 200);
+    assert.equal((await request('')).status, 422);
+    assert.equal(extractions, 1);
+    assert.equal((await request('/info')).status, 200);
+    assert.equal(extractions, 2);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});

@@ -317,6 +317,8 @@ export function registerYoutubeRoutes(app: Express, execute: typeof run = run) {
         res.download(outputPath, filename, () => { void rm(directory, { recursive: true, force: true }); });
       }
     } catch (error) {
+      // A failed stream may have an expired CDN URL. Re-extract on retry.
+      if (!controller.signal.aborted) metadataCache.delete(link.url);
       if (jobDir) await rm(jobDir, { recursive: true, force: true });
       const message = mediaError(error);
       if (!res.destroyed) {

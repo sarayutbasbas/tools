@@ -25,7 +25,8 @@ try {
 
 await mkdir(dirname(destination), { recursive: true });
 const temporaryPath = `${destination}.download`;
-const response = await fetch(`https://github.com/yt-dlp/yt-dlp/releases/latest/download/${asset}`, { redirect: 'follow' });
+const release = process.env.YT_DLP_VERSION ? `download/${process.env.YT_DLP_VERSION}` : 'latest/download';
+const response = await fetch(`https://github.com/yt-dlp/yt-dlp/releases/${release}/${asset}`, { redirect: 'follow' });
 if (!response.ok || !response.body) throw new Error(`Unable to download yt-dlp (${response.status})`);
 
 await pipeline(Readable.fromWeb(response.body), createWriteStream(temporaryPath));

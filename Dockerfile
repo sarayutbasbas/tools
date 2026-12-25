@@ -5,9 +5,12 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 
+COPY scripts/ensure-yt-dlp.mjs ./scripts/
+ARG YT_DLP_VERSION=2026.12.12
+RUN node scripts/ensure-yt-dlp.mjs --force && test "$(./.toolbox-bin/yt-dlp --version)" = "$YT_DLP_VERSION"
+
 COPY . .
-RUN node scripts/ensure-yt-dlp.mjs \
-    && npm run build \
+RUN npm run build \
     && ./node_modules/.bin/tsc -p server/tsconfig.build.json
 
 FROM node:24-bookworm-slim AS runtime
