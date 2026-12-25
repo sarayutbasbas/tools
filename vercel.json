@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://bn-tools.basnana.com/api/:path*"
+      "destination": "https://toolbox-production-de6359d9.up.railway.app/api/:path*"
     }
   ],
   "headers": [

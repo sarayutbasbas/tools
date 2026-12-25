@@ -203,3 +203,10 @@ test('a failed media download refreshes cached stream URLs on retry', async () =
     server.close();
   }
 });
+
+test('legacy Facebook video links use the watch page and preserve parameters', () => {
+  assert.equal(parseMediaLink('https://www.facebook.com/video.php?v=123&t=2')?.url,
+    'https://www.facebook.com/watch/?v=123&t=2');
+  assert.equal(parseMediaLink('https://example.org/video.php?v=123')?.url,
+    'https://example.org/video.php?v=123');
+});

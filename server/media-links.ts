@@ -34,6 +34,11 @@ export function parseMediaLink(value: unknown): { url: string; platform: MediaPl
     else if (/(?:^|\.)tiktok\.com$/.test(host)) platform = 'tiktok';
     else if (/(?:^|\.)instagram\.com$/.test(host)) platform = 'instagram';
     else if (/(?:^|\.)(?:facebook\.com|fb\.watch)$/.test(host)) platform = 'facebook';
+    // Legacy Facebook links can reject public clips that work on the watch page.
+    if (platform === 'facebook' && (host === 'facebook.com' || host === 'www.facebook.com' || host === 'm.facebook.com') &&
+        url.pathname === '/video.php' && /^\d+$/.test(url.searchParams.get('v') || '')) {
+      url.pathname = '/watch/';
+    }
     url.hash = '';
     return { url: url.href, platform };
   } catch { return null; }

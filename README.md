@@ -37,46 +37,20 @@ docker run -d --name toolbox --init --restart unless-stopped -p 1111:1111 toolbo
 
 Container ใช้ผู้ใช้ที่ไม่ใช่ root และมี health check ที่ `/api/health` ไฟล์ประมวลผลชั่วคราวอยู่ใน container และไม่ต้องใช้ volume
 
-## หน้าเว็บบน Vercel และ API ใน Docker
+## หน้าเว็บบน Vercel และ API บน Railway
 
-`vercel.json` กำหนดให้ Vercel build หน้าเว็บด้วย Vite และส่ง `/api/*` ไปยัง
-`https://bn-tools.basnana.com/api/*` ผ่าน Cloudflare Tunnel โดยคง path และ query ไว้
-จึงใช้ได้ทั้งอ่านข้อมูลคลิป, progress, รับไฟล์ และบีบอัดวิดีโอ ส่วน Docker
-ยังเป็นผู้รัน Express, yt-dlp และ FFmpeg และต้องเปิดเครื่องไว้ขณะใช้งาน
+Vercel ให้บริการ `tools.basnana.com` และส่ง `/api/*` ผ่าน `vercel.json` ไปยัง
+`https://toolbox-production-de6359d9.up.railway.app/api/*` โดยตรง จึงปิด Mac ได้โดยไม่กระทบ production
+Docker Compose บน Mac ใช้ทดสอบที่ `http://localhost:1111`
 
-หน้าเว็บ `tools.basnana.com` ผูกกับโปรเจกต์ Vercel เดียวกับ
-`tools-puce-nu.vercel.app` ส่วน `bn-tools.basnana.com` ใช้เป็น API origin
-ต้องใช้คนละ hostname เพื่อไม่ให้ API rewrite วนกลับเข้าหน้าเว็บ
+Railway รัน Dockerfile จาก `main` ในโปรเจกต์ `toolbox` บริการ `toolbox` environment `production`
+ตั้ง health check ที่ `/api/health` และเปิดการพักบริการเมื่อไม่มีการใช้งานเพื่อลดการใช้เครดิต
+คำขอแรกหลังพักอาจช้า ใช้เพียงหนึ่ง replica เพราะไฟล์ชั่วคราวและสถานะงานอยู่ใน instance เดียว
+การ restart หรือ deploy ระหว่างทำงานอาจทำให้ต้องเริ่มดาวน์โหลดใหม่
 
-DNS ของ `basnana.com` สำหรับหน้าเว็บ:
-
-- Type: `CNAME`
-- Name: `tools`
-- Target: `cname.vercel-dns.com` (ค่าที่ Vercel แนะนำสำหรับโดเมนนี้)
-- Proxy status: **DNS only**
-
-Cloudflare Tunnel ที่กำหนด hostname `bn-tools.basnana.com` ต้องชี้ไป
-`http://host.docker.internal:1111` และมี DNS สำหรับ API ดังนี้:
-
-- Type: `CNAME`
-- Name: `bn-tools`
-- Target: `19cf8c54-3b82-4793-8f72-a300614864d2.cfargotunnel.com`
-- Proxy status: **Proxied**
-
-ตรวจให้ `https://bn-tools.basnana.com/api/health` คืน JSON `{"ok":true,...}`
-ก่อน deploy หน้าเว็บ แล้วตรวจ `https://tools.basnana.com/api/health` และ
-`https://tools-puce-nu.vercel.app/api/health`
-อีกครั้งหลัง deploy การ deploy แบบ Vite อย่างเดียวจะไม่รัน `server/index.ts`
-และ proxy ใน `vite.config.ts` ใช้เฉพาะ dev server
-
-ไฟล์และสถานะดาวน์โหลดอยู่ใน Docker instance เดิม ห้ามเปลี่ยน API ชุดนี้เป็น
-Vercel Functions โดยเก็บสถานะใน memory และไฟล์ใน `/tmp` เหมือนเดิม เพราะ
-คำขอดาวน์โหลดไฟล์ภายหลังอาจไปคนละ instance
-
-ข้อจำกัดของเส้นทางนี้: Vercel external rewrites มี timeout สูงสุด 120 วินาที
-([เอกสาร](https://vercel.com/docs/limits)) งานที่ใช้เวลานานกว่านั้นควรเปิด
-`https://bn-tools.basnana.com` โดยตรง เพื่อตัด Vercel proxy ออกจากเส้นทาง
-ขนาดอัปโหลดและ timeout ยังขึ้นกับแผน Cloudflare ด้วย
+หลัง deploy ตรวจ `https://toolbox-production-de6359d9.up.railway.app/api/health` และ `https://tools.basnana.com/api/health`
+แล้วทดสอบรับไฟล์จริง หากงานใช้เวลานานเกิน timeout ของ Vercel ให้เปิด
+`https://toolbox-production-de6359d9.up.railway.app` โดยตรง
 
 ## การทำงาน
 
