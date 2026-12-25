@@ -5,6 +5,7 @@ services:
     ports:
       - "1111:1111"
     environment:
+      TOOLBOX_DOWNLOAD_KEY: "${TOOLBOX_DOWNLOAD_KEY:-}"
       NODE_ENV: production
       PORT: "1111"
     init: true

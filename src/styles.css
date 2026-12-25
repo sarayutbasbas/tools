@@ -218,3 +218,24 @@ input[type='range']::-moz-range-thumb { width: 15px; height: 15px; border: 4px s
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+.desktop-access { display: none; }
+@media (min-width: 860px) {
+  .desktop-access { display: flex; justify-content: flex-end; padding: 12px 28px 0; }
+  .desktop-access + .mobile-tabs + .workspace { padding-top: 10px; }
+}
+@media (max-width: 460px) {
+  .header-actions .online-dot { font-size: 0; gap: 0; }
+  .header-actions { gap: 6px; }
+}
+.access-settings svg:last-child, .access-locked > svg { color: var(--pine-dark); }
+.access-locked { align-items: center; justify-content: safe center; text-align: center; }
+.access-locked h1 { margin: 16px 0 0; font-size: clamp(21px, 3vw, 28px); }
+.access-locked .primary-button { max-width: 280px; }
+.access-dialog { margin: auto; width: min(400px, 92vw); padding: 22px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; }
+.access-dialog::backdrop { background: rgb(9 24 17 / 48%); }
+.access-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.access-heading h2 { font-size: 19px; margin: 0; }
+.access-dialog .url-input { margin-top: 6px; }
+.access-dialog p, .access-locked p { font-size: 14px; margin: 10px 0 20px; color: var(--muted); }
+.access-dialog [role=alert] { margin-bottom: 0; color: var(--danger); }

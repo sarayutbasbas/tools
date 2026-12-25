@@ -1,3 +1,4 @@
+import { registerDownloadAccess } from './download-access.js';
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,6 +25,9 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, ffmpeg: existsSync('/opt/homebrew/bin/ffmpeg') ? 'available' : 'system' });
 });
 
+registerDownloadAccess(app, process.env.TOOLBOX_DOWNLOAD_KEY || '');
+// Keep the credential out of media subprocesses.
+delete process.env.TOOLBOX_DOWNLOAD_KEY;
 registerYoutubeRoutes(app);
 registerVideoCompressionRoutes(app);
 registerPdfRoutes(app);

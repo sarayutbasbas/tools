@@ -7,3 +7,5 @@ dist
 .toolbox-bin
 .removed-features
 public/pdfjs
+
+.env

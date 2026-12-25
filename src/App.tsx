@@ -1,3 +1,4 @@
+import { useDownloadAccess } from './DownloadAccess';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { parseMediaLink } from '../server/media-links';
 import { compressImage } from './image-compression';
@@ -44,7 +45,7 @@ function StatusLine({ status, text }: { status: Status; text: string }) {
   );
 }
 
-function DownloadTool() {
+function DownloadTool({ expire }: { expire: () => void }) {
   const [url, setUrl] = useState('');
   const [format, setFormat] = useState<DownloadFormat>('mp3');
   const [status, setStatus] = useState<Status>('idle');
@@ -74,6 +75,7 @@ function DownloadTool() {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url: link.url }), signal: controller.signal,
         });
+        if (response.status === 401) return expire();
         const data = await readApiJson<ClipInfo>(response);
         if (controller.signal.aborted) return;
         setClipInfo(data);
@@ -107,6 +109,7 @@ function DownloadTool() {
           quality: (format === 'mp3' ? audioQuality : videoQuality) === 'best' ? 'best' : Number(format === 'mp3' ? audioQuality : videoQuality) }),
         signal: controller.signal,
       });
+      if (response.status === 401) return expire();
       await requireApiStream(response);
       if (!response.body) throw new Error('เบราว์เซอร์ไม่รองรับการแสดงความคืบหน้า');
       const reader = response.body.getReader();
@@ -143,6 +146,7 @@ function DownloadTool() {
       setMessage('กำลังรับไฟล์ลงเครื่อง');
       setPercent(0);
       const fileResponse = await fetch(ready.downloadUrl, { signal: controller.signal });
+      if (fileResponse.status === 401) return expire();
       if (!fileResponse.ok) await readApiJson(fileResponse);
       if (!fileResponse.body || !/^(audio\/|video\/|application\/octet-stream)/i.test(fileResponse.headers.get('content-type') || '')) {
         throw new Error('เซิร์ฟเวอร์ไม่ได้ส่งไฟล์กลับมา กรุณาลองดาวน์โหลดอีกครั้ง');
@@ -379,6 +383,7 @@ function CompressorTool() {
 }
 
 export default function App() {
+  const access = useDownloadAccess();
   const { theme, toggleTheme } = useTheme();
   const themeButton = <button className="theme-toggle" onClick={toggleTheme} aria-label="โหมดมืด" aria-pressed={theme === 'dark'} title={theme === 'dark' ? 'เปลี่ยนเป็นธีมสว่าง' : 'เปลี่ยนเป็นธีมมืด'}>
     {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}<span>{theme === 'dark' ? 'ธีมสว่าง' : 'ธีมมืด'}</span>
@@ -409,8 +414,9 @@ export default function App() {
     <div className="app-shell">
       <header className="mobile-header">
         <a className="brand" href="#" aria-label="Toolbox home"><img className="brand-mark" src="/brand/toolbox-mark-128.png" width="36" height="36" alt="" /><span>Toolbox</span></a>
-        <div className="header-actions"><span className={`online-dot ${serverStatus}`} role="status">{serverStatus === 'success' ? 'พร้อมใช้งาน' : serverStatus === 'loading' ? 'กำลังตรวจสอบ' : 'เซิร์ฟเวอร์ไม่พร้อม'}</span>{themeButton}</div>
+        <div className="header-actions"><span className={`online-dot ${serverStatus}`} role="status">{serverStatus === 'success' ? 'พร้อมใช้งาน' : serverStatus === 'loading' ? 'กำลังตรวจสอบ' : 'เซิร์ฟเวอร์ไม่พร้อม'}</span>{themeButton}{access.button}</div>
       </header>
+      {access.modal}
       <aside className="sidebar">
         <a className="brand" href="#" aria-label="Toolbox home"><img className="brand-mark" src="/brand/toolbox-mark-128.png" width="36" height="36" alt="" /><span>Toolbox</span></a>
         <p className="sidebar-caption">เครื่องมือ</p>
@@ -423,13 +429,14 @@ export default function App() {
         <div className="sidebar-foot"><span className="online-pulse" /><span><strong>ทำงานบนเครื่องคุณ</strong><small>ไม่สร้างบัญชี · ไม่เก็บประวัติ</small></span></div>
       </aside>
       <main>
+        <div className="desktop-access">{access.button}</div>
         <div className="mobile-tabs" role="tablist" aria-label="เครื่องมือ">
           <button role="tab" aria-selected={activeTool === 'download'} onClick={() => setActiveTool('download')}><ArrowDownToLine size={18} />ดาวน์โหลด</button>
           <button role="tab" aria-selected={activeTool === 'compress'} onClick={() => setActiveTool('compress')}><Gauge size={18} />บีบอัดไฟล์</button>
           <button role="tab" aria-selected={activeTool === 'pdf'} onClick={() => setActiveTool('pdf')}><FileText size={18} />PDF</button>
         </div>
         <div className="workspace">
-          {activeTool === 'download' ? <DownloadTool /> : activeTool === 'compress' ? <CompressorTool /> : <Suspense fallback={<section className="tool-panel"><p className="quality-hint" role="status"><LoaderCircle className="spin" size={18} />กำลังเปิดเครื่องมือ PDF…</p></section>}><PdfTool /></Suspense>}
+          {activeTool === 'download' ? (access.authorized ? <DownloadTool expire={access.expire} /> : access.locked) : activeTool === 'compress' ? <CompressorTool /> : <Suspense fallback={<section className="tool-panel"><p className="quality-hint" role="status"><LoaderCircle className="spin" size={18} />กำลังเปิดเครื่องมือ PDF…</p></section>}><PdfTool /></Suspense>}
         </div>
       </main>
     </div>
